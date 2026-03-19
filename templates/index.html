@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>My AI</title>
+
+<style>
+body {
+  margin: 0;
+  display: flex;
+  font-family: Arial;
+  background: #343541;
+  color: white;
+}
+
+#sidebar {
+  width: 260px;
+  background: #202123;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.chat-item {
+  padding: 10px;
+  background: #2a2b32;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+
+#chat-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#chat {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.user {
+  text-align: right;
+  margin: 10px;
+  color: #00ffcc;
+}
+
+.bot {
+  text-align: left;
+  margin: 10px;
+}
+
+#input-area {
+  display: flex;
+  padding: 10px;
+  background: #40414f;
+}
+
+input {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  outline: none;
+  border-radius: 5px;
+}
+
+button {
+  padding: 10px 15px;
+  background: #19c37d;
+  border: none;
+  cursor: pointer;
+  margin-left: 5px;
+}
+
+.typing {
+  font-style: italic;
+  opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<div id="sidebar">
+  <button onclick="newChat()">+ New Chat</button>
+  <div id="chat-list"></div>
+</div>
+
+<div id="chat-container">
+  <div id="chat"></div>
+
+  <div id="input-area">
+    <input id="msg" placeholder="Send a message..." />
+    <button onclick="send()">Send</button>
+  </div>
+</div>
+
+<script>
+let chatBox = document.getElementById("chat");
+let chatList = document.getElementById("chat-list");
+
+let chats = JSON.parse(localStorage.getItem("chats")) || {};
+let currentChat = "chat_" + Date.now();
+
+function saveChats() {
+  localStorage.setItem("chats", JSON.stringify(chats));
+}
+
+function renderChatList() {
+  chatList.innerHTML = "";
+  for (let id in chats) {
+    let div = document.createElement("div");
+    div.className = "chat-item";
+    div.innerText = id;
+    div.onclick = () => loadChat(id);
+    chatList.appendChild(div);
+  }
+}
+
+function newChat() {
+  currentChat = "chat_" + Date.now();
+  chats[currentChat] = [];
+  chatBox.innerHTML = "";
+  saveChats();
+  renderChatList();
+}
+
+function loadChat(id) {
+  currentChat = id;
+  chatBox.innerHTML = "";
+  chats[id].forEach(msg => {
+    chatBox.innerHTML += <div class="${msg.role}">${msg.text}</div>;
+  });
+}
+
+async function send() {
+  let input = document.getElementById("msg");
+  let text = input.value;
+
+  chatBox.innerHTML += <div class="user">${text}</div>;
+  chats[currentChat].push({role: "user", text});
+
+  // typing effect
+  let typingDiv = document.createElement("div");
+  typingDiv.className = "bot typing";
+  typingDiv.innerText = "AI is typing...";
+  chatBox.appendChild(typingDiv);
+
+  let response = await fetch("http://127.0.0.1:5000/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ message: text })
+  });
+
+  let data = await response.json();
+
+  typingDiv.remove();
+
+  chatBox.innerHTML += <div class="bot">${data.reply}</div>;
+  chats[currentChat].push({role: "bot", text: data.reply});
+
+  saveChats();
+
+  input.value = "";
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+renderChatList();
+newChat();
+</script>
+
+</body>
+</html>

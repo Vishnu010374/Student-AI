@@ -10,12 +10,10 @@ chat_history = []
 
 @app.route("/")
 def index():
-    # Page sirf ek baar load hoga
     return render_template("index.html")
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    # JavaScript se background mein sawal aayega
     user_input = request.json.get("question")
     chat_history.append({"role": "user", "content": user_input})
 
@@ -27,7 +25,6 @@ def chat():
         answer = chat_completion.choices[0].message.content
         chat_history.append({"role": "assistant", "content": answer})
         
-        # Background mein hi jawab wapas bhejenge
         return jsonify({"answer": answer})
     except Exception as e:
         return jsonify({"answer": "Error: " + str(e)})
